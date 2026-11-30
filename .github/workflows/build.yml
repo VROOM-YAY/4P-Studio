@@ -68,7 +68,10 @@ jobs:
             target/x86_64-unknown-linux-gnu/generate-rpm/*.rpm
 
   macos:
-    runs-on: macos-latest
+    # Intel image on purpose: the arm64 (macos-latest / macos-15) pool queues for a long time
+    # and the job is cancelled before it starts. macos-15-intel is picked up right away and can
+    # still cross-compile both slices, so the .dmg stays universal.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
