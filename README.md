@@ -132,4 +132,4 @@ cargo test --release
 
 ## License
 
-4P Studio is not yet licensed. Choose a licence before distributing it.
+MIT — see [LICENSE](LICENSE).
