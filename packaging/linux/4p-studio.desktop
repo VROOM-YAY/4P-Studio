@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=4P Studio
+GenericName=Music Studio
+Comment=Make beats and songs: step sequencer, piano roll, playlist and mixer
+Exec=fourp-studio
+Icon=4p-studio
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=DAW;music;beat;sequencer;synth;
+StartupWMClass=fourp-studio

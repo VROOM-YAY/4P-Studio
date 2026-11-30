@@ -1,0 +1,92 @@
+# Builds the 4P Studio setups, runs the tests on every system, and checks each setup stays
+# under 100 MB:
+#   Windows  4P Studio Setup.exe                 (the app's own installer)
+#   Linux    4p-studio_<version>_amd64.deb and 4p-studio-<version>-1.x86_64.rpm
+#   macOS    4P-Studio-<version>-macos.dmg        (one app for Apple Silicon and Intel)
+# rust-toolchain.toml pins the local Windows GNU toolchain; CI uses plain stable instead.
+# Push a tag like v1.0.0 to also attach the setups to a GitHub release.
+name: Build setups
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  RUSTUP_TOOLCHAIN: stable
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env: { TARGET: x86_64-pc-windows-msvc }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-pc-windows-msvc }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --target $env:TARGET
+      - name: App and installer
+        shell: pwsh
+        run: |
+          cargo build --release -p daw-app --target $env:TARGET
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target\$env:TARGET\release\fourp-studio.exe" "dist\4P Studio.exe"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\icon.ps1 -Embed "dist\4P Studio.exe"
+          $env:FOURP_PAYLOAD = (Resolve-Path "dist\4P Studio.exe").Path
+          cargo build --release -p studio-setup --target $env:TARGET
+          Copy-Item "target\$env:TARGET\release\fourp-studio-setup.exe" "dist\4P Studio Setup.exe"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\icon.ps1 -Embed "dist\4P Studio Setup.exe"
+      - run: node tools/check-size.mjs "dist/4P Studio Setup.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: 4P-Studio-windows, path: dist/4P Studio Setup.exe }
+
+  linux:
+    runs-on: ubuntu-22.04
+    env: { TARGET: x86_64-unknown-linux-gnu }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev rpm
+      - run: cargo install --locked cargo-deb cargo-generate-rpm
+      - run: cargo test --release --target $TARGET
+      - run: cargo build --release -p daw-app --target $TARGET
+      - run: cargo deb -p daw-app --no-build --target $TARGET
+      - run: cargo generate-rpm -p crates/daw-app --target $TARGET
+      - run: node tools/check-size.mjs target/$TARGET/debian target/$TARGET/generate-rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 4P-Studio-linux
+          path: |
+            target/x86_64-unknown-linux-gnu/debian/*.deb
+            target/x86_64-unknown-linux-gnu/generate-rpm/*.rpm
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --target aarch64-apple-darwin
+      - run: sh packaging/macos/make-dmg.sh
+      - run: node tools/check-size.mjs dist
+      - uses: actions/upload-artifact@v4
+        with: { name: 4P-Studio-macos, path: dist/*.dmg }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: setups, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: setups/* }

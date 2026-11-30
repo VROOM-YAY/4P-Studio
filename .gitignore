@@ -1,0 +1,5 @@
+target/
+dist/
+# Local Windows linker helpers for the GNU toolchain (about 280 MB, too big for GitHub).
+# CI and anyone with the Visual Studio C++ Build Tools use the standard MSVC toolchain instead.
+.cargo/bin/

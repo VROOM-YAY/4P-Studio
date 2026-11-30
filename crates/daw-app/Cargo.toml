@@ -1,0 +1,55 @@
+[package]
+name = "daw-app"
+version = "1.0.0"
+description = "4P Studio"
+edition = "2021"
+
+[[bin]]
+name = "fourp-studio"
+path = "src/main.rs"
+
+[dependencies]
+daw-audio = { path = "../daw-audio" }
+daw-core = { path = "../daw-core" }
+daw-dsp = { path = "../daw-dsp" }
+daw-ui = { path = "../daw-ui" }
+# The app also gets the wgpu renderer; the installer stays OpenGL-only.
+eframe = { workspace = true, features = ["wgpu"] }
+
+# The wgpu backend for each system (on Linux, wgpu always has Vulkan and OpenGL ES).
+[target.'cfg(windows)'.dependencies]
+wgpu = { version = "24", default-features = false, features = ["dx12"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+wgpu = { version = "24", default-features = false, features = ["metal"] }
+
+# winit needs at least one Linux display protocol: X11 and Wayland both.
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["wgpu", "x11", "wayland"] }
+
+# Linux setups: `cargo deb -p daw-app` and `cargo generate-rpm -p crates/daw-app` (see .github/workflows).
+[package.metadata.deb]
+name = "4p-studio"
+maintainer = "4P Studio"
+copyright = "4P Studio"
+extended-description = "A music studio: step sequencer, piano roll, playlist, mixer and built-in instruments and effects."
+section = "sound"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/fourp-studio", "usr/bin/", "755"],
+    ["../../packaging/linux/4p-studio.desktop", "usr/share/applications/", "644"],
+    ["../../assets/icon-source.png", "usr/share/icons/hicolor/512x512/apps/4p-studio.png", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "4p-studio"
+summary = "A music studio: step sequencer, piano roll, playlist and mixer"
+license = "Proprietary"
+assets = [
+    { source = "target/release/fourp-studio", dest = "/usr/bin/fourp-studio", mode = "755" },
+    { source = "../../packaging/linux/4p-studio.desktop", dest = "/usr/share/applications/4p-studio.desktop", mode = "644" },
+    { source = "../../assets/icon-source.png", dest = "/usr/share/icons/hicolor/512x512/apps/4p-studio.png", mode = "644" },
+]
+[package.metadata.generate-rpm.requires]
+alsa-lib = "*"

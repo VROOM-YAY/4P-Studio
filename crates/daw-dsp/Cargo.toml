@@ -1,0 +1,6 @@
+[package]
+name = "daw-dsp"
+edition = "2021"
+
+[dependencies]
+serde.workspace = true

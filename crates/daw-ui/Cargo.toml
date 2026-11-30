@@ -1,0 +1,12 @@
+[package]
+name = "daw-ui"
+edition = "2021"
+
+[dependencies]
+daw-audio = { path = "../daw-audio" }
+daw-core = { path = "../daw-core" }
+daw-dsp = { path = "../daw-dsp" }
+eframe.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true

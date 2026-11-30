@@ -1,0 +1,8 @@
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+rustflags = [
+    "-C", "dlltool=C:/Users/VICTUS/Downloads/4P Studio/.cargo/bin/dlltool.exe",
+    "-C", "link-arg=-BC:/Users/VICTUS/Downloads/4P Studio/.cargo/bin/gcc-ld/",
+]

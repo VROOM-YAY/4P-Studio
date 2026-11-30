@@ -1,0 +1,10 @@
+[package]
+name = "daw-audio"
+edition = "2021"
+
+[dependencies]
+cpal.workspace = true
+daw-core = { path = "../daw-core" }
+daw-dsp = { path = "../daw-dsp" }
+hound.workspace = true
+ringbuf.workspace = true

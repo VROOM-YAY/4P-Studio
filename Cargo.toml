@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/daw-core",
+    "crates/daw-dsp",
+    "crates/daw-audio",
+    "crates/daw-ui",
+    "crates/daw-app",
+    "crates/studio-setup",
+]
+# The installer embeds the built app, so it is only built by update.bat.
+default-members = [
+    "crates/daw-core",
+    "crates/daw-dsp",
+    "crates/daw-audio",
+    "crates/daw-ui",
+    "crates/daw-app",
+]
+
+[workspace.dependencies]
+cpal = "0.15"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+hound = "3.5"
+miniz_oxide = "0.8"
+rfd = "0.15"
+ringbuf = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Third-party crates (GUI toolkit, windowing, file dialogs...) are optimized for size;
+# the DSP / audio / UI crates of this workspace keep full speed optimization.
+[profile.release.package."*"]
+opt-level = "s"
+
+[profile.release.package.daw-core]
+opt-level = 3
+[profile.release.package.daw-dsp]
+opt-level = 3
+[profile.release.package.daw-audio]
+opt-level = 3
+[profile.release.package.daw-ui]
+opt-level = 3

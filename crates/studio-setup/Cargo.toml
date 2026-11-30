@@ -1,0 +1,16 @@
+[package]
+name = "studio-setup"
+edition = "2021"
+build = "build.rs"
+
+[[bin]]
+name = "fourp-studio-setup"
+path = "src/main.rs"
+
+[dependencies]
+eframe.workspace = true
+miniz_oxide.workspace = true
+rfd.workspace = true
+
+[build-dependencies]
+miniz_oxide.workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "daw-core"
+edition = "2021"
+
+[dependencies]
+hound.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+miniz_oxide.workspace = true
