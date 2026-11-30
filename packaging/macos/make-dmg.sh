@@ -36,6 +36,21 @@ mkdir -p "$STAGE" dist
 cp -R "$APP" "$STAGE/"
 ln -sf /Applications "$STAGE/Applications"
 DMG="dist/4P-Studio-$VERSION-macos.dmg"
-rm -f "$DMG"
-hdiutil create -volname "4P Studio" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+# hdiutil sometimes fails with "Resource busy" on CI runners (Spotlight/indexer still holding
+# the staged app). Detach any leftover volume, flush, and retry a few times.
+sync
+built=0
+for attempt in 1 2 3 4 5; do
+    hdiutil detach "/Volumes/4P Studio" >/dev/null 2>&1 || true
+    rm -f "$DMG"
+    if hdiutil create -volname "4P Studio" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null 2>&1; then
+        built=1
+        break
+    fi
+    echo "hdiutil create failed (attempt $attempt), retrying in 5s..." >&2
+    sleep 5
+done
+if [ "$built" -ne 1 ]; then
+    hdiutil create -volname "4P Studio" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+fi
 echo "Built $DMG ($(du -h "$DMG" | cut -f1))"
