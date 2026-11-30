@@ -77,7 +77,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --release --target aarch64-apple-darwin
+      # Tests run on the runner's own CPU: this is an Intel image, so test the x86_64 slice.
+      # (An arm64 test binary cannot run here: "Bad CPU type in executable".) The .dmg is still
+      # universal, because make-dmg.sh cross-compiles both slices and lipos them together.
+      - run: cargo test --release --target x86_64-apple-darwin
       - run: sh packaging/macos/make-dmg.sh
       - run: node tools/check-size.mjs dist
       - uses: actions/upload-artifact@v4
